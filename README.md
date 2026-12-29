@@ -1,3 +1,12 @@
+---
+title: Knowledge Hub
+emoji: 🔎
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+---
+
 # Knowledge Hub — 多用户 RAG 知识库与零框架 ReAct Agent
 
 基于 **FastAPI + PostgreSQL (Neon pgvector) + 原生 OpenAI Tool Calling** 构建的端到端 AI 应用：支持多用户鉴权与文档隔离、混合检索与 SSE 流式引用问答、不依赖 Agent 框架的可控 ReAct 工具调用（含写操作人工确认 HITL），并配套完整的自动化评测闭环（W5）。
