@@ -1,0 +1,16 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.vscode
+.env
+.env.*
+!.env.example
+logs
+*.db
+w6_notes.json
+w5-eval
+w2-review
+tests
+data

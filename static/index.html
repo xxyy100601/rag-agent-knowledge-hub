@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Knowledge Hub · 知识库问答 & Agent 助手</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #F8FAFC; color: #0F172A; }
+    .streaming-cursor::after {
+      content: "▋";
+      display: inline-block;
+      margin-left: 2px;
+      color: #2563EB;
+      animation: blink 1s steps(2, start) infinite;
+    }
+    @keyframes blink { to { visibility: hidden; } }
+    /* 精细滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- ===================== 未登录：简洁居中登录 / 注册卡片 ===================== -->
+  <div id="auth-view" class="hidden min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl shadow-sm p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-semibold text-sm shadow-sm">
+          KH
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold text-slate-900 leading-tight">Knowledge Hub</h1>
+          <p class="text-xs text-slate-500">流式知识库问答 · ReAct Agent 助手</p>
+        </div>
+      </div>
+
+      <!-- 模式切换 -->
+      <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl mb-6 text-sm font-medium">
+        <button id="mode-login" type="button" onclick="setAuthMode('login')"
+          class="py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition">登录</button>
+        <button id="mode-register" type="button" onclick="setAuthMode('register')"
+          class="py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">注册</button>
+      </div>
+
+      <form id="auth-form" onsubmit="submitAuth(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">用户名</label>
+          <input id="auth-username" type="text" autocomplete="username" required
+            placeholder="3~32 位字母/数字/下划线/中文"
+            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">密码</label>
+          <input id="auth-password" type="password" autocomplete="current-password" required
+            placeholder="至少 6 位密码"
+            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
+        </div>
+
+        <div id="auth-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200/80 rounded-xl px-3 py-2"></div>
+
+        <button id="auth-submit" type="submit"
+          class="w-full py-2.5 px-4 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-xl shadow-sm transition">
+          登录进入工作台
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-xs text-slate-400">
+        公共知识库含 FastAPI 中文文档 · 上传的私有文档仅本人可见
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================== 登录后：SaaS 双栏工作台 ===================== -->
+  <div id="app-view" class="hidden h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- 左侧栏 -->
+    <aside class="w-full md:w-72 shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col">
+      <!-- 顶部品牌 -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-semibold">KH</div>
+          <div>
+            <div class="text-sm font-semibold text-slate-900 leading-none">Knowledge Hub</div>
+            <div class="text-[11px] text-slate-400 mt-1">embedding-3 · glm-4-flash</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 当前用户 -->
+      <div class="px-4 py-3 border-b border-slate-100">
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="user-avatar" class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center shrink-0">U</div>
+            <div class="min-w-0">
+              <div id="user-name" class="text-sm font-medium text-slate-800 truncate">-</div>
+              <div class="text-[11px] text-emerald-600 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>已登录 · 多用户隔离
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="logout()"
+            class="text-xs text-slate-400 hover:text-slate-700 px-2 py-1 rounded-lg hover:bg-slate-200/60 transition shrink-0">
+            退出
+          </button>
+        </div>
+      </div>
+
+      <!-- 文档上传区 -->
+      <div class="p-4 flex-1 overflow-y-auto space-y-4">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">私有文档上传</div>
+          <div class="border border-dashed border-slate-300 hover:border-blue-400 bg-slate-50/70 rounded-xl p-3.5 transition">
+            <input id="file-input" type="file" accept=".md,.txt,.pdf" class="hidden" onchange="onFilePicked()" />
+            <label for="file-input" class="block cursor-pointer text-center">
+              <div class="text-xs font-medium text-slate-700">点击选择文档</div>
+              <div id="picked-file-name" class="text-[11px] text-slate-400 mt-1 truncate">支持 .md / .txt / .pdf（≤ 5MB）</div>
+            </label>
+            <button id="upload-btn" type="button" onclick="uploadDoc()"
+              class="mt-3 w-full py-1.5 px-3 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-45 rounded-lg transition">
+              上传并入库
+            </button>
+          </div>
+          <div id="upload-status" class="hidden mt-2 text-xs rounded-lg px-2.5 py-2"></div>
+        </div>
+
+        <!-- 已上传文档提示 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">已上传文档</span>
+            <span id="doc-count" class="text-[11px] text-slate-400">0 份</span>
+          </div>
+          <div id="uploaded-list" class="space-y-2">
+            <div class="text-xs text-slate-400 bg-slate-50 border border-slate-100 rounded-xl px-3 py-3 text-center">
+              暂未上传私有文档<br />可直接检索公共 FastAPI 文档
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主区域 -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-50">
+      <!-- 顶部 Tab 栏 -->
+      <header class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-4 shrink-0">
+        <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/60">
+          <button id="tab-rag" type="button" onclick="switchTab('rag')"
+            class="px-4 py-1.5 text-sm font-medium rounded-lg bg-white text-slate-900 shadow-sm transition">
+            知识库问答
+          </button>
+          <button id="tab-agent" type="button" onclick="switchTab('agent')"
+            class="px-4 py-1.5 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-800 transition">
+            Agent 助手
+          </button>
+        </div>
+        <div id="tab-desc" class="hidden sm:block text-xs text-slate-400">
+          SSE 流式输出 · 点击蓝色 [编号] 查看原文引用
+        </div>
+      </header>
+
+      <!-- ========== Tab 1：知识库问答 ========== -->
+      <section id="panel-rag" class="flex-1 flex flex-col min-h-0">
+        <div id="rag-messages" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-5 max-w-4xl w-full mx-auto">
+          <div id="rag-empty" class="my-10 text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-medium border border-blue-100 mb-3">
+              SSE 流式 RAG
+            </div>
+            <h2 class="text-lg font-semibold text-slate-800">向你的知识库提问</h2>
+            <p class="text-sm text-slate-500 mt-1">支持公共 FastAPI 文档与你上传的私有文档，回答附带可点击原文引用</p>
+            <div class="mt-5 flex flex-wrap justify-center gap-2">
+              <button type="button" onclick="fillAndSendRag('FastAPI 路径参数怎么声明类型？')"
+                class="text-xs px-3 py-1.5 bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 text-slate-600 border border-slate-200 rounded-full transition">
+                FastAPI 路径参数怎么声明类型？
+              </button>
+              <button type="button" onclick="fillAndSendRag('FastAPI 里怎么使用 Depends 依赖注入？')"
+                class="text-xs px-3 py-1.5 bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 text-slate-600 border border-slate-200 rounded-full transition">
+                FastAPI 里怎么使用 Depends 依赖注入？
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部输入框 -->
+        <div class="border-t border-slate-200 bg-white px-4 sm:px-8 py-3.5 shrink-0">
+          <form onsubmit="sendRag(event)" class="max-w-4xl mx-auto flex items-center gap-2.5">
+            <input id="rag-input" type="text" placeholder="输入知识库问题，例如：FastAPI 路径参数怎么声明类型？"
+              class="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
+            <button id="rag-send" type="submit"
+              class="px-5 py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-45 rounded-xl transition shrink-0">
+              发送
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ========== Tab 2：Agent 助手 ========== -->
+      <section id="panel-agent" class="hidden flex-1 flex flex-col min-h-0">
+        <div id="agent-messages" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-5 max-w-4xl w-full mx-auto">
+          <div id="agent-empty" class="my-10 text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-600 text-xs font-medium border border-indigo-100 mb-3">
+              ReAct Agent · 写操作人工确认（HITL）
+            </div>
+            <h2 class="text-lg font-semibold text-slate-800">工具调用与笔记助手</h2>
+            <p class="text-sm text-slate-500 mt-1">可按需检索知识库、查看最近笔记、整理并请求确认保存新笔记</p>
+            <div class="mt-5 flex flex-wrap justify-center gap-2">
+              <button type="button" onclick="fillAndSendAgent('1+1等于几？')"
+                class="text-xs px-3 py-1.5 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 border border-slate-200 rounded-full transition">
+                1+1等于几？
+              </button>
+              <button type="button" onclick="fillAndSendAgent('查一下我最近存了哪些笔记，一句话总结')"
+                class="text-xs px-3 py-1.5 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 border border-slate-200 rounded-full transition">
+                查一下我最近存了哪些笔记，一句话总结
+              </button>
+              <button type="button" onclick="fillAndSendAgent('查一下 FastAPI 路径参数怎么声明类型，然后帮我存一条简短笔记')"
+                class="text-xs px-3 py-1.5 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 border border-slate-200 rounded-full transition">
+                查 FastAPI 路径参数并存一条笔记
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部输入框 -->
+        <div class="border-t border-slate-200 bg-white px-4 sm:px-8 py-3.5 shrink-0">
+          <form onsubmit="sendAgent(event)" class="max-w-4xl mx-auto flex items-center gap-2.5">
+            <input id="agent-input" type="text" placeholder="给 Agent 下达任务，例如：查一下 FastAPI 路径参数怎么声明类型，然后帮我存一条简短笔记"
+              class="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+            <button id="agent-send" type="submit"
+              class="px-5 py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-45 rounded-xl transition shrink-0">
+              运行
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+  let token = localStorage.getItem('kh_token') || localStorage.getItem('token') || '';
+  let username = localStorage.getItem('kh_user') || localStorage.getItem('uname') || '';
+  let authMode = 'login';
+  let activeTab = 'rag';
+  let ragMsgCounter = 0;
+  let agentMsgCounter = 0;
+
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function authHeaders(extra = {}) {
+    const h = Object.assign({}, extra);
+    if (token) h['Authorization'] = 'Bearer ' + token;
+    return h;
+  }
+
+  // -------------------- 登录态与视图切换 --------------------
+  function setAuthMode(mode) {
+    authMode = mode;
+    const isLogin = mode === 'login';
+    document.getElementById('mode-login').className = isLogin
+      ? 'py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition'
+      : 'py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition';
+    document.getElementById('mode-register').className = !isLogin
+      ? 'py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition'
+      : 'py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition';
+    document.getElementById('auth-submit').textContent = isLogin ? '登录进入工作台' : '注册并自动登录';
+    document.getElementById('auth-error').classList.add('hidden');
+  }
+
+  function showAuthError(msg) {
+    const el = document.getElementById('auth-error');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  async function submitAuth(e) {
+    e.preventDefault();
+    const u = document.getElementById('auth-username').value.trim();
+    const p = document.getElementById('auth-password').value;
+    if (!u || !p) return showAuthError('请填写用户名和密码');
+
+    const btn = document.getElementById('auth-submit');
+    btn.disabled = true;
+    document.getElementById('auth-error').classList.add('hidden');
+    try {
+      const path = authMode === 'login' ? '/login' : '/register';
+      const resp = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        showAuthError(data.detail || '操作失败，请检查输入');
+        return;
+      }
+      token = data.token;
+      username = data.username;
+      localStorage.setItem('kh_token', token);
+      localStorage.setItem('kh_user', username);
+      renderShell();
+    } catch (err) {
+      showAuthError('网络异常：' + err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function logout() {
+    token = '';
+    username = '';
+    localStorage.removeItem('kh_token');
+    localStorage.removeItem('kh_user');
+    localStorage.removeItem('token');
+    localStorage.removeItem('uname');
+    renderShell();
+  }
+
+  function renderShell() {
+    const authView = document.getElementById('auth-view');
+    const appView = document.getElementById('app-view');
+    if (!token) {
+      authView.classList.remove('hidden');
+      appView.classList.add('hidden');
+      return;
+    }
+    authView.classList.add('hidden');
+    appView.classList.remove('hidden');
+    document.getElementById('user-name').textContent = username || '已登录用户';
+    document.getElementById('user-avatar').textContent = (username || 'U').slice(0, 1).toUpperCase();
+    renderUploadedDocs();
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    const isRag = tab === 'rag';
+    document.getElementById('tab-rag').className = isRag
+      ? 'px-4 py-1.5 text-sm font-medium rounded-lg bg-white text-slate-900 shadow-sm transition'
+      : 'px-4 py-1.5 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-800 transition';
+    document.getElementById('tab-agent').className = !isRag
+      ? 'px-4 py-1.5 text-sm font-medium rounded-lg bg-white text-slate-900 shadow-sm transition'
+      : 'px-4 py-1.5 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-800 transition';
+    document.getElementById('panel-rag').classList.toggle('hidden', !isRag);
+    document.getElementById('panel-agent').classList.toggle('hidden', isRag);
+    document.getElementById('tab-desc').textContent = isRag
+      ? 'SSE 流式输出 · 点击蓝色 [编号] 查看原文引用'
+      : 'ReAct 多步推理 · 写操作需人工确认后落盘';
+  }
+
+  // -------------------- 文档上传与列表 --------------------
+  function docsStorageKey() {
+    return 'kh_docs_' + (username || 'anon');
+  }
+
+  function getUploadedDocs() {
+    try {
+      return JSON.parse(localStorage.getItem(docsStorageKey()) || '[]');
+    } catch { return []; }
+  }
+
+  function addUploadedDoc(docInfo) {
+    const list = getUploadedDocs().filter(d => d.doc !== docInfo.doc);
+    list.unshift(docInfo);
+    localStorage.setItem(docsStorageKey(), JSON.stringify(list.slice(0, 20)));
+    renderUploadedDocs();
+  }
+
+  function renderUploadedDocs() {
+    const list = getUploadedDocs();
+    document.getElementById('doc-count').textContent = list.length + ' 份';
+    const box = document.getElementById('uploaded-list');
+    if (!list.length) {
+      box.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 border border-slate-100 rounded-xl px-3 py-3 text-center">
+        暂未上传私有文档<br/>可直接检索公共 FastAPI 文档
+      </div>`;
+      return;
+    }
+    box.innerHTML = list.map(d => `
+      <div class="bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-medium text-slate-700 truncate" title="${esc(d.doc)}">${esc(d.doc)}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${d.chunks} 段 · ${d.chars} 字</div>
+        </div>
+        <span class="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70">私有</span>
+      </div>
+    `).join('');
+  }
+
+  function onFilePicked() {
+    const f = document.getElementById('file-input').files[0];
+    document.getElementById('picked-file-name').textContent = f ? f.name : '支持 .md / .txt / .pdf（≤ 5MB）';
+  }
+
+  function setUploadStatus(msg, type = 'info') {
+    const el = document.getElementById('upload-status');
+    el.textContent = msg;
+    el.className = 'mt-2 text-xs rounded-lg px-2.5 py-2 border ' + (
+      type === 'error' ? 'bg-red-50 text-red-700 border-red-200' :
+      type === 'ok' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+      'bg-blue-50 text-blue-700 border-blue-200'
+    );
+  }
+
+  async function uploadDoc() {
+    const input = document.getElementById('file-input');
+    const file = input.files[0];
+    if (!file) return setUploadStatus('请先选择一个 .md / .txt / .pdf 文件', 'error');
+
+    const btn = document.getElementById('upload-btn');
+    btn.disabled = true;
+    setUploadStatus('正在解析、切块并向量化入库…', 'info');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const resp = await fetch('/upload', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: fd
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        setUploadStatus('登录已过期，请重新登录', 'error');
+        logout();
+        return;
+      }
+      if (!resp.ok) {
+        setUploadStatus('上传失败：' + (data.detail || JSON.stringify(data)), 'error');
+        return;
+      }
+      setUploadStatus(`已入库：${data.doc}（${data.chunks} 段）`, 'ok');
+      addUploadedDoc({ doc: data.doc, chunks: data.chunks, chars: data.chars });
+      input.value = '';
+      onFilePicked();
+    } catch (err) {
+      setUploadStatus('上传出错：' + err, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // -------------------- Tab 1：知识库问答（SSE 流式 + 可点击引用） --------------------
+  function fillAndSendRag(q) {
+    document.getElementById('rag-input').value = q;
+    sendRag(new Event('submit'));
+  }
+
+  function renderCitationsHTML(rawText, msgId) {
+    const safe = esc(rawText).replace(/\n/g, '<br/>');
+    return safe.replace(/\[(\d+)\]/g, (_, num) =>
+      `<button type="button" onclick="toggleSource(${msgId}, ${num})"
+        class="inline-flex items-center px-1.5 py-0.5 mx-0.5 text-[11px] font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md align-baseline transition cursor-pointer"
+        title="点击查看来源 [${num}]">[${num}]</button>`
+    );
+  }
+
+  window.ragSourcesStore = {};
+
+  function toggleSource(msgId, idx) {
+    const sources = window.ragSourcesStore[msgId] || [];
+    const target = sources.find(s => Number(s.i) === Number(idx));
+    const panel = document.getElementById(`rag-src-preview-${msgId}`);
+    if (!panel) return;
+    if (!target) {
+      panel.classList.remove('hidden');
+      panel.innerHTML = `<div class="text-xs text-slate-500">未找到编号 [${idx}] 对应的来源片段。</div>`;
+      return;
+    }
+    const currentOpen = panel.dataset.activeIdx;
+    if (currentOpen === String(idx) && !panel.classList.contains('hidden')) {
+      panel.classList.add('hidden');
+      panel.dataset.activeIdx = '';
+      return;
+    }
+    panel.dataset.activeIdx = String(idx);
+    panel.classList.remove('hidden');
+    panel.innerHTML = `
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 text-[11px] font-semibold bg-blue-600 text-white rounded">[${target.i}]</span>
+          <span class="text-xs font-semibold text-slate-800 truncate">${esc(target.doc)} · 第 ${target.seq} 段</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-[11px] text-slate-400">相似度 ${target.score}</span>
+          <button type="button" onclick="document.getElementById('rag-src-preview-${msgId}').classList.add('hidden')"
+            class="text-xs text-slate-400 hover:text-slate-600">收起</button>
+        </div>
+      </div>
+      <div class="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap bg-white border border-blue-100 rounded-lg p-2.5 max-h-48 overflow-y-auto">${esc(target.content || '（无原文内容）')}</div>
+    `;
+  }
+
+  async function sendRag(e) {
+    e.preventDefault();
+    const input = document.getElementById('rag-input');
+    const q = input.value.trim();
+    if (!q) return;
+
+    const empty = document.getElementById('rag-empty');
+    if (empty) empty.remove();
+
+    const list = document.getElementById('rag-messages');
+    const btn = document.getElementById('rag-send');
+    input.value = '';
+    btn.disabled = true;
+
+    // 用户消息
+    const userDiv = document.createElement('div');
+    userDiv.className = 'flex justify-end';
+    userDiv.innerHTML = `<div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-tr-sm bg-slate-900 text-white text-sm leading-relaxed shadow-sm">${esc(q)}</div>`;
+    list.appendChild(userDiv);
+
+    // 助手消息卡片
+    const msgId = ++ragMsgCounter;
+    const botDiv = document.createElement('div');
+    botDiv.className = 'flex justify-start';
+    botDiv.innerHTML = `
+      <div class="w-full max-w-3xl bg-white border border-slate-200/90 rounded-2xl rounded-tl-sm p-4 shadow-sm space-y-3">
+        <div id="rag-ans-${msgId}" class="text-sm text-slate-800 leading-7 streaming-cursor">正在检索知识库…</div>
+        <div id="rag-src-preview-${msgId}" class="hidden bg-blue-50/70 border border-blue-200/80 rounded-xl p-3"></div>
+        <div id="rag-src-pills-${msgId}" class="hidden flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100"></div>
+        <div id="rag-meta-${msgId}" class="text-[11px] text-slate-400"></div>
+      </div>
+    `;
+    list.appendChild(botDiv);
+    list.scrollTop = list.scrollHeight;
+
+    const ansEl = document.getElementById(`rag-ans-${msgId}`);
+    const pillsEl = document.getElementById(`rag-src-pills-${msgId}`);
+    const metaEl = document.getElementById(`rag-meta-${msgId}`);
+    let fullText = '';
+
+    try {
+      const resp = await fetch('/ask/stream', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ question: q })
+      });
+      if (resp.status === 401) {
+        ansEl.classList.remove('streaming-cursor');
+        ansEl.textContent = '登录已过期，请重新登录。';
+        logout();
+        return;
+      }
+      if (!resp.ok || !resp.body) {
+        const errText = await resp.text();
+        ansEl.classList.remove('streaming-cursor');
+        ansEl.textContent = '请求失败：' + errText;
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop() || '';
+
+        for (const block of parts) {
+          const line = block.split('\n').find(l => l.startsWith('data:'));
+          if (!line) continue;
+          const payload = JSON.parse(line.slice(5).trim());
+
+          if (payload.type === 'token') {
+            fullText += payload.text || '';
+            ansEl.innerHTML = renderCitationsHTML(fullText, msgId);
+            list.scrollTop = list.scrollHeight;
+          } else if (payload.type === 'done') {
+            ansEl.classList.remove('streaming-cursor');
+            ansEl.innerHTML = renderCitationsHTML(fullText || '（无输出）', msgId);
+            const sources = payload.sources || [];
+            window.ragSourcesStore[msgId] = sources;
+
+            if (sources.length) {
+              pillsEl.classList.remove('hidden');
+              pillsEl.innerHTML = `<span class="text-[11px] text-slate-400 mr-1">参考来源：</span>` +
+                sources.map(s => `
+                  <button type="button" onclick="toggleSource(${msgId}, ${s.i})"
+                    class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200/80 transition">
+                    [${s.i}] ${esc(s.doc)} · p${s.seq}
+                  </button>
+                `).join('');
+            }
+            const m = payload.metrics || {};
+            const refusedBadge = payload.refused
+              ? `<span class="ml-2 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">拒答</span>`
+              : '';
+            metaEl.innerHTML = `检索 ${m.retrieve_ms ?? 0}ms | 模型 ${m.llm_ms ?? 0}ms | ${m.total_tokens ?? 0} token${refusedBadge}`;
+          } else if (payload.type === 'error') {
+            ansEl.classList.remove('streaming-cursor');
+            ansEl.textContent = '流式返回异常：' + (payload.message || '未知错误');
+          }
+        }
+      }
+      ansEl.classList.remove('streaming-cursor');
+    } catch (err) {
+      ansEl.classList.remove('streaming-cursor');
+      ansEl.textContent = '请求出错：' + err;
+    } finally {
+      btn.disabled = false;
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+
+  // -------------------- Tab 2：Agent 助手（执行轨迹 + HITL 确认） --------------------
+  function fillAndSendAgent(q) {
+    document.getElementById('agent-input').value = q;
+    sendAgent(new Event('submit'));
+  }
+
+  window.pendingActionsStore = {};
+
+  async function confirmSaveNote(msgId) {
+    const pending = window.pendingActionsStore[msgId];
+    if (!pending) return;
+
+    const btn = document.getElementById(`confirm-btn-${msgId}`);
+    const cancelBtn = document.getElementById(`cancel-btn-${msgId}`);
+    const statusEl = document.getElementById(`confirm-status-${msgId}`);
+    btn.disabled = true;
+    if (cancelBtn) cancelBtn.disabled = true;
+    btn.textContent = '正在保存…';
+
+    try {
+      const resp = await fetch('/agent/confirm', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          tool: pending.tool || 'save_note',
+          title: pending.title,
+          content: pending.content
+        })
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        logout();
+        return;
+      }
+      if (!resp.ok) {
+        btn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
+        btn.textContent = '重试确认保存';
+        statusEl.textContent = '保存失败：' + (data.detail || JSON.stringify(data));
+        statusEl.className = 'mt-2 text-xs text-red-600';
+        return;
+      }
+      const card = document.getElementById(`hitl-card-${msgId}`);
+      card.className = 'bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5';
+      card.innerHTML = `
+        <div class="flex items-center gap-2 text-xs font-semibold text-emerald-800">
+          <span class="w-4 h-4 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-[10px]">✓</span>
+          已保存至 w6_notes.json
+        </div>
+        <div class="text-xs text-emerald-700 mt-1">${esc(data.message)}</div>
+      `;
+    } catch (err) {
+      btn.disabled = false;
+      if (cancelBtn) cancelBtn.disabled = false;
+      btn.textContent = '重试确认保存';
+      statusEl.textContent = '网络错误：' + err;
+      statusEl.className = 'mt-2 text-xs text-red-600';
+    }
+  }
+
+  function cancelSaveNote(msgId) {
+    const card = document.getElementById(`hitl-card-${msgId}`);
+    if (!card) return;
+    card.className = 'bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-500';
+    card.textContent = '已取消保存该笔记（未写入本地文件）。';
+  }
+
+  function buildTraceHTML(trace, steps) {
+    if (!trace || !trace.length) {
+      return `
+        <details class="group bg-slate-50 border border-slate-200/80 rounded-xl">
+          <summary class="px-3.5 py-2 text-xs font-medium text-slate-600 cursor-pointer select-none flex items-center justify-between">
+            <span>执行轨迹 · ${steps} 步 · 未调用外部工具</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div class="px-3.5 pb-3 pt-1 text-xs text-slate-500 border-t border-slate-200/60">
+            模型直接给出了回答，无需调用工具。
+          </div>
+        </details>
+      `;
+    }
+    const rows = trace.map(t => {
+      const badge = t.ok
+        ? `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">OK</span>`
+        : `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-red-50 text-red-700 border border-red-200">ERR</span>`;
+      const argsStr = typeof t.args === 'string' ? t.args : JSON.stringify(t.args);
+      return `
+        <div class="bg-white border border-slate-200/70 rounded-lg p-2.5 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-[11px] font-semibold text-slate-400">Step ${t.step}</span>
+              <span class="font-mono text-xs font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">${esc(t.tool)}</span>
+              ${badge}
+            </div>
+            <span class="text-[11px] text-slate-400 shrink-0">${t.ms}ms</span>
+          </div>
+          <div class="font-mono text-[11px] text-slate-500 break-all">参数：${esc(argsStr)}</div>
+          <div class="text-xs text-slate-600">摘要：${esc(t.summary)}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <details class="group bg-slate-50 border border-slate-200/80 rounded-xl">
+        <summary class="px-3.5 py-2 text-xs font-medium text-slate-600 cursor-pointer select-none flex items-center justify-between">
+          <span>执行轨迹 · ${steps} 步 · 调用 ${trace.length} 次工具</span>
+          <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="px-3 pb-3 pt-2 space-y-2 border-t border-slate-200/60">
+          ${rows}
+        </div>
+      </details>
+    `;
+  }
+
+  async function sendAgent(e) {
+    e.preventDefault();
+    const input = document.getElementById('agent-input');
+    const q = input.value.trim();
+    if (!q) return;
+
+    const empty = document.getElementById('agent-empty');
+    if (empty) empty.remove();
+
+    const list = document.getElementById('agent-messages');
+    const btn = document.getElementById('agent-send');
+    input.value = '';
+    btn.disabled = true;
+
+    const userDiv = document.createElement('div');
+    userDiv.className = 'flex justify-end';
+    userDiv.innerHTML = `<div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-tr-sm bg-slate-900 text-white text-sm leading-relaxed shadow-sm">${esc(q)}</div>`;
+    list.appendChild(userDiv);
+
+    const msgId = ++agentMsgCounter;
+    const botDiv = document.createElement('div');
+    botDiv.className = 'flex justify-start';
+    botDiv.innerHTML = `
+      <div id="agent-card-${msgId}" class="w-full max-w-3xl bg-white border border-slate-200/90 rounded-2xl rounded-tl-sm p-4 shadow-sm space-y-3">
+        <div class="text-sm text-slate-500 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+          Agent 正在思考并规划工具调用…
+        </div>
+      </div>
+    `;
+    list.appendChild(botDiv);
+    list.scrollTop = list.scrollHeight;
+
+    const card = document.getElementById(`agent-card-${msgId}`);
+    try {
+      const resp = await fetch('/agent/ask', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ question: q })
+      });
+      const data = await resp.json();
+      if (resp.status === 401) {
+        card.innerHTML = `<div class="text-sm text-red-600">登录已过期，请重新登录。</div>`;
+        logout();
+        return;
+      }
+      if (!resp.ok) {
+        card.innerHTML = `<div class="text-sm text-red-600">Agent 调用失败：${esc(data.detail || JSON.stringify(data))}</div>`;
+        return;
+      }
+
+      let hitlHTML = '';
+      if (data.pending_action && data.pending_action.tool === 'save_note') {
+        window.pendingActionsStore[msgId] = data.pending_action;
+        hitlHTML = `
+          <div id="hitl-card-${msgId}" class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-amber-900">待确认写操作：保存笔记（save_note）</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">HITL 确认</span>
+            </div>
+            <div class="bg-white border border-amber-200/70 rounded-lg p-2.5 text-xs space-y-1">
+              <div class="font-semibold text-slate-800">标题：${esc(data.pending_action.title)}</div>
+              <div class="text-slate-600 whitespace-pre-wrap leading-relaxed">内容：${esc(data.pending_action.content)}</div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button id="confirm-btn-${msgId}" type="button" onclick="confirmSaveNote(${msgId})"
+                class="px-3.5 py-1.5 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 rounded-lg shadow-sm transition">
+                确认保存笔记
+              </button>
+              <button id="cancel-btn-${msgId}" type="button" onclick="cancelSaveNote(${msgId})"
+                class="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition">
+                取消
+              </button>
+            </div>
+            <div id="confirm-status-${msgId}"></div>
+          </div>
+        `;
+      }
+
+      const limitTag = data.stopped_by_limit
+        ? `<span class="ml-2 px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">触发步数上限</span>`
+        : '';
+
+      card.innerHTML = `
+        ${buildTraceHTML(data.trace, data.steps)}
+        <div class="text-sm text-slate-800 leading-7 whitespace-pre-wrap">${esc(data.answer)}</div>
+        ${hitlHTML}
+        <div class="text-[11px] text-slate-400">
+          步数 ${data.steps}/5 | 总耗时 ${data.total_ms}ms | ${data.total_tokens} token${limitTag}
+        </div>
+      `;
+    } catch (err) {
+      card.innerHTML = `<div class="text-sm text-red-600">请求异常：${esc(err)}</div>`;
+    } finally {
+      btn.disabled = false;
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+
+  // 页面加载时检查 token 有效性
+  (async function init() {
+    renderShell();
+    if (token) {
+      try {
+        const r = await fetch('/me', { headers: authHeaders() });
+        if (r.status === 401) {
+          logout();
+        } else if (r.ok) {
+          const u = await r.json();
+          username = u.username;
+          localStorage.setItem('kh_user', username);
+          renderShell();
+        }
+      } catch {}
+    }
+  })();
+</script>
+</body>
+</html>

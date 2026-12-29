@@ -1,0 +1,33 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+*.pyo
+*.pyd
+build/
+dist/
+wheels/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# 本地密钥：绝不进 git（保留 .env.example）
+.env
+.env.*
+!.env.example
+
+# 运行日志、本地数据库与本地测试笔记
+logs/
+*.db
+*.sqlite
+*.sqlite3
+w6_notes.json
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

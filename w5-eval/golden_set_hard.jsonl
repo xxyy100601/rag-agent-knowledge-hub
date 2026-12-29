@@ -1,0 +1,14 @@
+{"id": "H01", "type": "answerable", "question": "想让某个查询参数必须匹配固定格式（比如 ^fixedquery$），Query 里用哪个参数来限制？", "expected_points": ["pattern 参数", "Query(pattern=\"^fixedquery$\")"], "expected_doc": "07_tutorial_query-params-str-validations_.md"}
+{"id": "H02", "type": "answerable", "question": "更新一条已有记录时，只想覆盖客户端真正传来的字段、没传的字段保留原值，文档推荐用什么写法？", "expected_points": ["model_dump(exclude_unset=True)", "PATCH 部分更新"], "expected_doc": "16_tutorial_body-updates_.md"}
+{"id": "H03", "type": "answerable", "question": "写接口测试时我不想启动服务器、也不想走网络，官方文档让用哪个客户端？", "expected_points": ["TestClient", "from fastapi.testclient import TestClient", "TestClient(app)"], "expected_doc": "17_tutorial_testing_.md"}
+{"id": "H04", "type": "answerable", "question": "接口先把响应返回给用户，之后再慢慢发一封通知邮件，用什么类、怎么把任务加进去？", "expected_points": ["BackgroundTasks", "background_tasks.add_task(...)"], "expected_doc": "18_tutorial_background-tasks_.md"}
+{"id": "H05", "type": "answerable", "question": "文档里那个把 Pydantic 和数据库表合成一个模型的库叫什么？数据库会话怎么作为依赖传进接口？", "expected_points": ["SQLModel", "Session(engine)", "Depends(get_session)"], "expected_doc": "19_tutorial_sql-databases_.md"}
+{"id": "H06", "type": "answerable", "question": "想把商品、用户两组接口各放一个文件，主程序只保留入口，文档教用什么来拆？", "expected_points": ["APIRouter", "app.include_router(...)"], "expected_doc": "20_tutorial_bigger-applications_.md"}
+{"id": "H07", "type": "answerable", "question": "返回用户信息时不想把密码哈希一起返回出去，文档推荐在路径操作装饰器上加哪个参数？", "expected_points": ["response_model", "过滤/限制返回字段"], "expected_doc": "14_tutorial_response-model_.md"}
+{"id": "H08", "type": "answerable", "question": "一个 POST 接口同时接收 JSON 里的 item 和 user 两个对象，另外还要一个查询参数 q，函数的参数怎么写？", "expected_points": ["item: Item, user: User 作为两个请求体参数", "q: str 作为查询参数", "可用 Body / Query 显式标注"], "expected_doc": "09_tutorial_body-multiple-params_.md"}
+{"id": "H09", "type": "answerable", "question": "某个查询参数必须让客户端传，不传就直接报错（不能省），函数里应该怎么写它？", "expected_points": ["不给默认值：q: str", "没有默认值即为必选查询参数"], "expected_doc": "05_tutorial_query-params_.md"}
+{"id": "H10", "type": "answerable", "question": "一个依赖函数能不能再依赖另一个函数？如果能，语法怎么写？", "expected_points": ["可以（子依赖）", "依赖函数参数里也写 Depends(...)"], "expected_doc": "12_tutorial_dependencies_.md"}
+{"id": "H11", "type": "answerable", "question": "路径参数 item_id 想让自己出现在接口文档里时带一个标题「The ID of the item to get」，该怎么写？", "expected_points": ["Path(title=\"...\")", "Annotated[int, Path(title=...)]"], "expected_doc": "08_tutorial_path-params-numeric-validations_.md"}
+{"id": "HR01", "type": "refusal", "question": "FastAPI 怎么配置 CORS 允许跨域访问？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}
+{"id": "HR02", "type": "refusal", "question": "FastAPI 怎么用 WebSocket 做实时聊天？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}
+{"id": "HR03", "type": "refusal", "question": "FastAPI 项目怎么用 Docker 部署上线？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}

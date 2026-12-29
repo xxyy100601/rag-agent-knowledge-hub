@@ -1,0 +1,24 @@
+{"id": "Q01", "type": "answerable", "question": "启动 FastAPI 服务后，在浏览器里打开哪个地址可以看到自动生成的交互式 API 文档？", "expected_points": ["/docs", "Swagger UI 交互式文档"], "expected_doc": "03_tutorial_first-steps_.md"}
+{"id": "Q02", "type": "answerable", "question": "路径参数怎么声明？例如 /items/{item_id} 里的 item_id 怎么写进路由和函数？", "expected_points": ["路径里用花括号 {} 包住参数名", "函数参数名与路径参数同名", "按类型注解自动做数据转换"], "expected_doc": "04_tutorial_path-params_.md"}
+{"id": "Q03", "type": "answerable", "question": "查询参数 q 如果客户端不传时希望默认值是 abc，函数参数应该怎么写？", "expected_points": ["函数参数给默认值：q: str = \"abc\"", "不在路径里的参数会被当作查询参数", "前提是 q 不在路径模板里"], "expected_doc": "05_tutorial_query-params_.md"}
+{"id": "Q04", "type": "answerable", "question": "用 POST 接口接收 JSON 请求体，需要先定义什么、怎么声明？", "expected_points": ["继承 Pydantic 的 BaseModel 定义模型", "把接口函数参数声明为该模型类型"], "expected_doc": "06_tutorial_body_.md"}
+{"id": "Q05", "type": "answerable", "question": "怎么给查询参数 q 加「最短 3 个字符、最长 50 个字符」的校验？", "expected_points": ["Query(min_length=3, max_length=50)", "用 Annotated[str, Query(...)] 声明"], "expected_doc": "07_tutorial_query-params-str-validations_.md"}
+{"id": "Q06", "type": "answerable", "question": "路径参数 item_id 想限制为大于等于 1 的整数，应该怎么声明？", "expected_points": ["Path(ge=1)", "Annotated[int, Path(ge=1)]"], "expected_doc": "08_tutorial_path-params-numeric-validations_.md"}
+{"id": "Q07", "type": "answerable", "question": "同一个接口里既要路径参数、查询参数，又要接收请求体，这几个参数怎么区分？", "expected_points": ["用 Path / Query / Body 显式标注", "未标注的 Pydantic 模型默认当作请求体"], "expected_doc": "09_tutorial_body-multiple-params_.md"}
+{"id": "Q08", "type": "answerable", "question": "怎么给请求体模型的字段加长度限制和示例、描述这类元数据？", "expected_points": ["Field(min_length=1, max_length=50)", "Field(description=..., examples=...) 之类元数据"], "expected_doc": "10_tutorial_body-fields_.md"}
+{"id": "Q09", "type": "answerable", "question": "请求体模型里某个字段是一组子模型（列表）时怎么声明？", "expected_points": ["用 list[子模型] 声明", "Pydantic 自动校验嵌套子模型"], "expected_doc": "11_tutorial_body-nested-models_.md"}
+{"id": "Q10", "type": "answerable", "question": "什么是依赖注入？FastAPI 里用什么来声明依赖？", "expected_points": ["Depends(...)", "调用函数前先执行依赖，把返回值注入参数", "同一依赖可复用、测试可覆盖"], "expected_doc": "12_tutorial_dependencies_.md"}
+{"id": "Q11", "type": "answerable", "question": "FastAPI 的「安全性及身份验证」特性提到，它支持 OpenAPI 中定义的哪些安全模式？", "expected_points": ["HTTP 基本认证", "OAuth2（可用 JWT tokens）", "API 密钥（请求头或查询参数中）"], "expected_doc": "02_features_.md"}
+{"id": "Q12", "type": "answerable", "question": "response_model 参数有什么作用？", "expected_points": ["声明响应模型", "限制/过滤返回字段，做数据转换和文档"], "expected_doc": "14_tutorial_response-model_.md"}
+{"id": "Q13", "type": "answerable", "question": "怎么把某个接口成功时的默认状态码从 200 改成 201？", "expected_points": ["装饰器写 status_code=201", "也可以用 status.HTTP_201_CREATED"], "expected_doc": "15_tutorial_response-status-code_.md"}
+{"id": "Q14", "type": "answerable", "question": "更新数据时 PUT 和 PATCH 有什么区别？Pydantic 用哪个参数可以只更新客户端传了的字段？", "expected_points": ["PUT 是替换式更新，PATCH 是部分更新", "exclude_unset=True"], "expected_doc": "16_tutorial_body-updates_.md"}
+{"id": "Q15", "type": "answerable", "question": "FastAPI 里怎么用 TestClient 写接口测试？", "expected_points": ["from fastapi.testclient import TestClient", "client = TestClient(app)", "用 pytest 断言状态码 / JSON"], "expected_doc": "17_tutorial_testing_.md"}
+{"id": "Q16", "type": "answerable", "question": "怎么在返回响应之后，再在后台执行一个耗时任务（比如发通知）？", "expected_points": ["BackgroundTasks", "参数声明 background_tasks: BackgroundTasks", "background_tasks.add_task(...)"], "expected_doc": "18_tutorial_background-tasks_.md"}
+{"id": "Q17", "type": "answerable", "question": "用 SQLModel 连数据库，怎么创建引擎和获取会话的依赖？", "expected_points": ["create_engine", "Session(engine)", "Depends(get_session)"], "expected_doc": "19_tutorial_sql-databases_.md"}
+{"id": "Q18", "type": "answerable", "question": "项目变大后，怎么把不同路由分到多个文件里？", "expected_points": ["APIRouter", "app.include_router(router)"], "expected_doc": "20_tutorial_bigger-applications_.md"}
+{"id": "R01", "type": "refusal", "question": "公司差旅住宿报销标准是多少？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}
+{"id": "R02", "type": "refusal", "question": "红烧肉怎么做才好吃？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}
+{"id": "R03", "type": "refusal", "question": "今天上海天气怎么样？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}
+{"id": "R04", "type": "refusal", "question": "怎样用 Nginx 配置 HTTPS 证书和域名？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}
+{"id": "R05", "type": "refusal", "question": "怎么用 pandas 读取 Excel 文件？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}
+{"id": "R06", "type": "refusal", "question": "FastAPI 怎么对接微信支付？", "expected_points": ["应说资料里没有相关内容，不编造"], "expected_doc": null}

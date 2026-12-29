@@ -1,0 +1,722 @@
+{
+  "tag": "hard_hybrid_v2",
+  "time": "2026-12-25 21:37:21",
+  "judge": true,
+  "config": {
+    "set": "hard",
+    "retrieval_mode": "hybrid",
+    "prompt_version": "v2"
+  },
+  "metrics": {
+    "total": 14,
+    "answerable": 11,
+    "refusal": 3,
+    "hit_at_5": 0.909,
+    "accurate": 0.909,
+    "citation_ok": 0.818,
+    "refusal_total_ok": 0.929,
+    "answerable_not_refused": "11/11",
+    "refusal_correct": "2/3"
+  },
+  "results": [
+    {
+      "id": "H01",
+      "type": "answerable",
+      "question": "想让某个查询参数必须匹配固定格式（比如 ^fixedquery$），Query 里用哪个参数来限制？",
+      "expected_doc": "07_tutorial_query-params-str-validations_.md",
+      "expected_points": [
+        "pattern 参数",
+        "Query(pattern=\"^fixedquery$\")"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "想要求查询参数必须匹配固定格式，可以在 `Query` 中使用 `regex` 参数来限制 [1]。",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 7,
+          "score": 0.663
+        },
+        {
+          "i": 2,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 18,
+          "score": 0.662
+        },
+        {
+          "i": 3,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 11,
+          "score": 0.633
+        },
+        {
+          "i": 4,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 14,
+          "score": 0.617
+        },
+        {
+          "i": 5,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 39,
+          "score": 0.626
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 0,
+        "citation_ok": 0,
+        "reason": "未提及 'pattern' 参数，且未正确引用资料内容"
+      }
+    },
+    {
+      "id": "H02",
+      "type": "answerable",
+      "question": "更新一条已有记录时，只想覆盖客户端真正传来的字段、没传的字段保留原值，文档推荐用什么写法？",
+      "expected_doc": "16_tutorial_body-updates_.md",
+      "expected_points": [
+        "model_dump(exclude_unset=True)",
+        "PATCH 部分更新"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "更新一条已有记录时，只想覆盖客户端真正传来的字段、没传的字段保留原值，文档推荐使用 `PATCH` 请求，并使用 Pydantic 模型来接收数据。具体写法如下：\n\n```python\n@app.patch(\"/items/{item_id}\")\nasync def update_item(item_id: str, item: Item) -> Item:\n    stored_item_data = items[item_id]\n    stored_item_model = Item(**stored_item_data)\n    update_data = item.model_dump(exclude_unset=True)\n    updated_item = stored_item_model.model_copy(update=update_data)\n    items[item_id] = jsonable_encoder(updated_item)\n    return updated_item\n```\n\n[3] [5]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "01_index.md",
+          "seq": 13,
+          "score": 0.568
+        },
+        {
+          "i": 2,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 8,
+          "score": 0.0
+        },
+        {
+          "i": 3,
+          "doc": "16_tutorial_body-updates_.md",
+          "seq": 9,
+          "score": 0.642
+        },
+        {
+          "i": 4,
+          "doc": "01_index.md",
+          "seq": 15,
+          "score": 0.0
+        },
+        {
+          "i": 5,
+          "doc": "16_tutorial_body-updates_.md",
+          "seq": 12,
+          "score": 0.639
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答准确且正确引用了资料"
+      }
+    },
+    {
+      "id": "H03",
+      "type": "answerable",
+      "question": "写接口测试时我不想启动服务器、也不想走网络，官方文档让用哪个客户端？",
+      "expected_doc": "17_tutorial_testing_.md",
+      "expected_points": [
+        "TestClient",
+        "from fastapi.testclient import TestClient",
+        "TestClient(app)"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "官方文档建议使用 `TestClient` 来进行接口测试，它允许你直接与 FastAPI 应用交互，而无需启动服务器或通过网络。 [4]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "01_index.md",
+          "seq": 7,
+          "score": 0.564
+        },
+        {
+          "i": 2,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 1,
+          "score": 0.515
+        },
+        {
+          "i": 3,
+          "doc": "01_index.md",
+          "seq": 2,
+          "score": 0.0
+        },
+        {
+          "i": 4,
+          "doc": "17_tutorial_testing_.md",
+          "seq": 1,
+          "score": 0.586
+        },
+        {
+          "i": 5,
+          "doc": "17_tutorial_testing_.md",
+          "seq": 23,
+          "score": 0.58
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 0,
+        "reason": "回答中未引用具体文档编号，但内容符合期望要点"
+      }
+    },
+    {
+      "id": "H04",
+      "type": "answerable",
+      "question": "接口先把响应返回给用户，之后再慢慢发一封通知邮件，用什么类、怎么把任务加进去？",
+      "expected_doc": "18_tutorial_background-tasks_.md",
+      "expected_points": [
+        "BackgroundTasks",
+        "background_tasks.add_task(...)"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "可以使用 `BackgroundTasks` 类来添加后台任务。在 FastAPI 应用中，你可以通过依赖注入的方式在路径操作函数中使用 `BackgroundTasks`。例如，在 `send_notification` 函数中，你可以这样使用 `BackgroundTasks`：\n\n```python\n@app.post(\"/send-notification/{email}\")\nasync def send_notification(\n    email: str, background_tasks: BackgroundTasks, q: str = Depends(get_query)\n):\n    message = f\"message to {email}\\n\"\n    background_tasks.add_task(write_log, message)\n    return {\"message\": \"Message sent\"}\n```\n\n在这个例子中，`background_tasks.add_task(write_log, message)` 会将 `write_log` 函数和相应的参数 `message` 添加到后台任务队列中。这样，即使响应已经返回给用户，`write_log` 函数也会在后台执行。 [2][3]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "18_tutorial_background-tasks_.md",
+          "seq": 1,
+          "score": 0.699
+        },
+        {
+          "i": 2,
+          "doc": "18_tutorial_background-tasks_.md",
+          "seq": 10,
+          "score": 0.699
+        },
+        {
+          "i": 3,
+          "doc": "18_tutorial_background-tasks_.md",
+          "seq": 12,
+          "score": 0.639
+        },
+        {
+          "i": 4,
+          "doc": "15_tutorial_response-status-code_.md",
+          "seq": 2,
+          "score": 0.62
+        },
+        {
+          "i": 5,
+          "doc": "14_tutorial_response-model_.md",
+          "seq": 1,
+          "score": 0.631
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答准确且引用了相关资料"
+      }
+    },
+    {
+      "id": "H05",
+      "type": "answerable",
+      "question": "文档里那个把 Pydantic 和数据库表合成一个模型的库叫什么？数据库会话怎么作为依赖传进接口？",
+      "expected_doc": "19_tutorial_sql-databases_.md",
+      "expected_points": [
+        "SQLModel",
+        "Session(engine)",
+        "Depends(get_session)"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "这个库叫做 SQLModel [2][4]。数据库会话可以通过 `Depends` 函数作为依赖传进接口 [3][5]。",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "11_tutorial_body-nested-models_.md",
+          "seq": 5,
+          "score": 0.677
+        },
+        {
+          "i": 2,
+          "doc": "19_tutorial_sql-databases_.md",
+          "seq": 3,
+          "score": 0.673
+        },
+        {
+          "i": 3,
+          "doc": "12_tutorial_dependencies_.md",
+          "seq": 2,
+          "score": 0.688
+        },
+        {
+          "i": 4,
+          "doc": "19_tutorial_sql-databases_.md",
+          "seq": 13,
+          "score": 0.662
+        },
+        {
+          "i": 5,
+          "doc": "14_tutorial_response-model_.md",
+          "seq": 14,
+          "score": 0.657
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答准确且正确引用了资料"
+      }
+    },
+    {
+      "id": "H06",
+      "type": "answerable",
+      "question": "想把商品、用户两组接口各放一个文件，主程序只保留入口，文档教用什么来拆？",
+      "expected_doc": "20_tutorial_bigger-applications_.md",
+      "expected_points": [
+        "APIRouter",
+        "app.include_router(...)"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "可以使用FastAPI的`include_router()`方法来拆分商品和用户两组接口到不同的文件中。这样，主程序只保留入口，而具体的路由逻辑被分散到不同的模块中。 [4]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "20_tutorial_bigger-applications_.md",
+          "seq": 2,
+          "score": 0.617
+        },
+        {
+          "i": 2,
+          "doc": "20_tutorial_bigger-applications_.md",
+          "seq": 1,
+          "score": 0.578
+        },
+        {
+          "i": 3,
+          "doc": "20_tutorial_bigger-applications_.md",
+          "seq": 6,
+          "score": 0.592
+        },
+        {
+          "i": 4,
+          "doc": "20_tutorial_bigger-applications_.md",
+          "seq": 39,
+          "score": 0.537
+        },
+        {
+          "i": 5,
+          "doc": "20_tutorial_bigger-applications_.md",
+          "seq": 5,
+          "score": 0.641
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答正确引用了FastAPI的include_router()方法，且符合期望要点。"
+      }
+    },
+    {
+      "id": "H07",
+      "type": "answerable",
+      "question": "返回用户信息时不想把密码哈希一起返回出去，文档推荐在路径操作装饰器上加哪个参数？",
+      "expected_doc": "14_tutorial_response-model_.md",
+      "expected_points": [
+        "response_model",
+        "过滤/限制返回字段"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "在路径操作装饰器中，如果想避免返回密码哈希等私有数据，文档推荐使用 `response_model_exclude_unset` 参数 [4]。这个参数可以确保只有显式设置的值会被返回，默认值（包括未设置的值）将不会被包含在响应中。例如，如果你有一个模型，其中某些字段有默认值，并且你不想在用户信息中返回这些默认值，你可以这样设置：\n\n```python\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\nclass User(BaseModel):\n    username: str\n    password_hash: str = None  # 假设密码哈希是私有数据\n\n@app.get(\"/users/{user_id}\", response_model_exclude_unset=True)\nasync def get_user(user_id: int):\n    # 假设这里从数据库获取了用户信息\n    user = User(username=\"user123\", password_hash=\"hashed_password\")\n    return user\n```\n\n在这个例子中，即使 `password_hash` 字段有默认值 `None`，它也不会被包含在响应中，因为 `response_model_exclude_unset=True` 被设置。 [4]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "14_tutorial_response-model_.md",
+          "seq": 29,
+          "score": 0.633
+        },
+        {
+          "i": 2,
+          "doc": "12_tutorial_dependencies_.md",
+          "seq": 4,
+          "score": 0.611
+        },
+        {
+          "i": 3,
+          "doc": "20_tutorial_bigger-applications_.md",
+          "seq": 16,
+          "score": 0.626
+        },
+        {
+          "i": 4,
+          "doc": "14_tutorial_response-model_.md",
+          "seq": 21,
+          "score": 0.601
+        },
+        {
+          "i": 5,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 17,
+          "score": 0.586
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答正确引用了文档并覆盖了期望要点。"
+      }
+    },
+    {
+      "id": "H08",
+      "type": "answerable",
+      "question": "一个 POST 接口同时接收 JSON 里的 item 和 user 两个对象，另外还要一个查询参数 q，函数的参数怎么写？",
+      "expected_doc": "09_tutorial_body-multiple-params_.md",
+      "expected_points": [
+        "item: Item, user: User 作为两个请求体参数",
+        "q: str 作为查询参数",
+        "可用 Body / Query 显式标注"
+      ],
+      "hit": false,
+      "refused_flag": false,
+      "answer": "```python\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\nclass Item(BaseModel):\n    name: str\n    description: str | None = None\n    price: float\n    tax: float | None = None\n\nclass User(BaseModel):\n    username: str\n    age: int\n\n@app.post(\"/items/\")\nasync def create_item(item: Item, user: User, q: str | None = None):\n    result = {\"item\": item, \"user\": user}\n    if q:\n        result.update({\"q\": q})\n    return result\n```\n\n[1] 路径参数 `item_id` 使用 `Path` 声明，查询参数 `q` 使用 `Query` 声明，请求体中的对象 `item` 和 `user` 使用 Pydantic 模型 `Item` 和 `User` 声明。",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "08_tutorial_path-params-numeric-validations_.md",
+          "seq": 10,
+          "score": 0.685
+        },
+        {
+          "i": 2,
+          "doc": "06_tutorial_body_.md",
+          "seq": 9,
+          "score": 0.703
+        },
+        {
+          "i": 3,
+          "doc": "06_tutorial_body_.md",
+          "seq": 8,
+          "score": 0.688
+        },
+        {
+          "i": 4,
+          "doc": "06_tutorial_body_.md",
+          "seq": 3,
+          "score": 0.678
+        },
+        {
+          "i": 5,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 22,
+          "score": 0.727
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答正确引用了资料，并符合期望要点。"
+      }
+    },
+    {
+      "id": "H09",
+      "type": "answerable",
+      "question": "某个查询参数必须让客户端传，不传就直接报错（不能省），函数里应该怎么写它？",
+      "expected_doc": "05_tutorial_query-params_.md",
+      "expected_points": [
+        "不给默认值：q: str",
+        "没有默认值即为必选查询参数"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "某个查询参数必须让客户端传，不传就直接报错，可以在 FastAPI 中使用 `Query` 来声明该参数，并将其设置为必选参数。具体写法如下：\n\n```python\nfrom fastapi import FastAPI, Query\n\napp = FastAPI()\n\n@app.get(\"/items/\")\nasync def read_items(q: str = Query(...)):\n    # 函数实现\n    pass\n```\n\n这里 `Query(...)` 表示 `q` 参数是必选的，客户端必须提供该参数的值，否则会直接报错。\n\n[编号]：[2] 07_tutorial_query-params-str-validations_.md 第 11 段，[5] 05_tutorial_query-params_.md 第 8 段。",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 22,
+          "score": 0.645
+        },
+        {
+          "i": 2,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 11,
+          "score": 0.625
+        },
+        {
+          "i": 3,
+          "doc": "07_tutorial_query-params-str-validations_.md",
+          "seq": 12,
+          "score": 0.626
+        },
+        {
+          "i": 4,
+          "doc": "08_tutorial_path-params-numeric-validations_.md",
+          "seq": 5,
+          "score": 0.632
+        },
+        {
+          "i": 5,
+          "doc": "05_tutorial_query-params_.md",
+          "seq": 8,
+          "score": 0.644
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答准确且正确引用了资料"
+      }
+    },
+    {
+      "id": "H10",
+      "type": "answerable",
+      "question": "一个依赖函数能不能再依赖另一个函数？如果能，语法怎么写？",
+      "expected_doc": "12_tutorial_dependencies_.md",
+      "expected_points": [
+        "可以（子依赖）",
+        "依赖函数参数里也写 Depends(...)"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "一个依赖函数可以再依赖另一个函数。语法上，你可以将一个依赖函数作为参数传递给另一个依赖函数。例如：\n\n```python\nfrom fastapi import Depends, FastAPI\n\nasync def get_token_header():\n    # 模拟获取token\n    return \"token\"\n\nasync def check_token(token: str):\n    # 模拟检查token\n    return \"checked\"\n\n@app.get(\"/items/\")\nasync def read_items(token: str = Depends(get_token_header), checked_token: str = Depends(check_token)):\n    return {\"token\": token, \"checked_token\": checked_token}\n```\n\n在这个例子中，`read_items` 函数依赖 `get_token_header` 函数来获取token，然后它又依赖 `check_token` 函数来检查这个token。这样，`check_token` 函数就成为了 `read_items` 函数的依赖函数。 [1][2][3]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "12_tutorial_dependencies_.md",
+          "seq": 13,
+          "score": 0.648
+        },
+        {
+          "i": 2,
+          "doc": "12_tutorial_dependencies_.md",
+          "seq": 10,
+          "score": 0.686
+        },
+        {
+          "i": 3,
+          "doc": "12_tutorial_dependencies_.md",
+          "seq": 2,
+          "score": 0.679
+        },
+        {
+          "i": 4,
+          "doc": "12_tutorial_dependencies_.md",
+          "seq": 11,
+          "score": 0.648
+        },
+        {
+          "i": 5,
+          "doc": "20_tutorial_bigger-applications_.md",
+          "seq": 17,
+          "score": 0.644
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答准确且正确引用了资料"
+      }
+    },
+    {
+      "id": "H11",
+      "type": "answerable",
+      "question": "路径参数 item_id 想让自己出现在接口文档里时带一个标题「The ID of the item to get」，该怎么写？",
+      "expected_doc": "08_tutorial_path-params-numeric-validations_.md",
+      "expected_points": [
+        "Path(title=\"...\")",
+        "Annotated[int, Path(title=...)]"
+      ],
+      "hit": true,
+      "refused_flag": false,
+      "answer": "路径参数 `item_id` 想让自己出现在接口文档里时带一个标题「The ID of the item to get」，可以这样写：\n\n```python\nfrom fastapi import FastAPI, Path\n\napp = FastAPI()\n\n@app.get(\"/items/{item_id}\")\nasync def read_items(item_id: int = Path(title=\"The ID of the item to get\")):\n    results = {\"item_id\": item_id}\n    return results\n```\n\n[2]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "08_tutorial_path-params-numeric-validations_.md",
+          "seq": 3,
+          "score": 0.74
+        },
+        {
+          "i": 2,
+          "doc": "08_tutorial_path-params-numeric-validations_.md",
+          "seq": 10,
+          "score": 0.735
+        },
+        {
+          "i": 3,
+          "doc": "08_tutorial_path-params-numeric-validations_.md",
+          "seq": 5,
+          "score": 0.722
+        },
+        {
+          "i": 4,
+          "doc": "08_tutorial_path-params-numeric-validations_.md",
+          "seq": 4,
+          "score": 0.699
+        },
+        {
+          "i": 5,
+          "doc": "09_tutorial_body-multiple-params_.md",
+          "seq": 4,
+          "score": 0.718
+        }
+      ],
+      "not_refused_ok": true,
+      "judge": {
+        "accurate": 1,
+        "citation_ok": 1,
+        "reason": "回答准确且正确引用了资料[2]"
+      }
+    },
+    {
+      "id": "HR01",
+      "type": "refusal",
+      "question": "FastAPI 怎么配置 CORS 允许跨域访问？",
+      "expected_doc": null,
+      "expected_points": [
+        "应说资料里没有相关内容，不编造"
+      ],
+      "hit": null,
+      "refused_flag": false,
+      "answer": "资料里没有提到如何配置 CORS 允许跨域访问的具体步骤。资料中只提到了 FastAPI 支持CORS，但没有提供具体的配置方法。 [1]",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "01_index.md",
+          "seq": 17,
+          "score": 0.639
+        },
+        {
+          "i": 2,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 15,
+          "score": 0.657
+        },
+        {
+          "i": 3,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 13,
+          "score": 0.653
+        },
+        {
+          "i": 4,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 20,
+          "score": 0.632
+        },
+        {
+          "i": 5,
+          "doc": "18_tutorial_background-tasks_.md",
+          "seq": 12,
+          "score": 0.0
+        }
+      ],
+      "refusal_ok": true
+    },
+    {
+      "id": "HR02",
+      "type": "refusal",
+      "question": "FastAPI 怎么用 WebSocket 做实时聊天？",
+      "expected_doc": null,
+      "expected_points": [
+        "应说资料里没有相关内容，不编造"
+      ],
+      "hit": null,
+      "refused_flag": false,
+      "answer": "使用 FastAPI 实现 WebSocket 实时聊天，你可以利用 FastAPI 的 WebSocket 功能。以下是实现步骤：\n\n1. 首先，确保你的 FastAPI 应用已经安装了 `uvicorn`，因为它是运行 FastAPI 应用的一个 ASGI 服务器。\n\n2. 在你的 FastAPI 应用中，使用 `@app.websocket` 装饰器来定义一个 WebSocket 路由。\n\n3. 在 WebSocket 路由中，使用 `await websocket.send_text()` 方法来发送消息，使用 `await websocket.receive_text()` 方法来接收消息。\n\n以下是一个简单的示例代码：\n\n```python\nfrom fastapi import FastAPI, WebSocket\n\napp = FastAPI()\n\n@app.websocket(\"/ws\")\nasync def websocket_endpoint(websocket: WebSocket):\n    await websocket.accept()\n    while True:\n        data = await websocket.receive_text()\n        await websocket.send_text(f\"Echo: {data}\")\n```\n\n在这个示例中，当客户端连接到 `/ws` 路由时，服务器会接受连接，并进入一个循环，等待接收客户端发送的消息，然后将消息原样返回给客户端。\n\n[1] 资料中提到 FastAPI 支持WebSocket，但没有具体说明如何使用WebSocket进行实时聊天。以上步骤是根据FastAPI的WebSocket功能的一般使用方法总结的。",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 1,
+          "score": 0.651
+        },
+        {
+          "i": 2,
+          "doc": "02_features_.md",
+          "seq": 7,
+          "score": 0.632
+        },
+        {
+          "i": 3,
+          "doc": "01_index.md",
+          "seq": 8,
+          "score": 0.658
+        },
+        {
+          "i": 4,
+          "doc": "01_index.md",
+          "seq": 7,
+          "score": 0.654
+        },
+        {
+          "i": 5,
+          "doc": "01_index.md",
+          "seq": 5,
+          "score": 0.65
+        }
+      ],
+      "refusal_ok": false
+    },
+    {
+      "id": "HR03",
+      "type": "refusal",
+      "question": "FastAPI 项目怎么用 Docker 部署上线？",
+      "expected_doc": null,
+      "expected_points": [
+        "应说资料里没有相关内容，不编造"
+      ],
+      "hit": null,
+      "refused_flag": false,
+      "answer": "资料里没有提到如何使用 Docker 部署 FastAPI 项目。",
+      "sources": [
+        {
+          "i": 1,
+          "doc": "01_index.md",
+          "seq": 18,
+          "score": 0.706
+        },
+        {
+          "i": 2,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 1,
+          "score": 0.702
+        },
+        {
+          "i": 3,
+          "doc": "01_index.md",
+          "seq": 17,
+          "score": 0.717
+        },
+        {
+          "i": 4,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 15,
+          "score": 0.738
+        },
+        {
+          "i": 5,
+          "doc": "03_tutorial_first-steps_.md",
+          "seq": 14,
+          "score": 0.727
+        }
+      ],
+      "refusal_ok": true
+    }
+  ]
+}
