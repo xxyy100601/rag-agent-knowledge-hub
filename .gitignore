@@ -19,7 +19,8 @@ venv/
 .env.*
 !.env.example
 
-# 运行日志、本地数据库与本地测试笔记
+# 运行日志、本地数据库、验收产物与本地测试笔记
+.verify/
 logs/
 *.db
 *.sqlite

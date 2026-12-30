@@ -1,0 +1,181 @@
+# 验收官配置：Knowledge Hub（多用户 RAG 知识库 + ReAct Agent）
+# 环境变量（可选，不设则使用本地专用测试账号默认值；切勿把真实密码或 API Key 写进本文件）：
+#   KB_TEST_USER（默认 verify_bot）
+#   KB_TEST_PASS（默认 verify123456）
+#
+# 常用命令：
+#   verify-officer doctor -c verify.yaml
+#   verify-officer run -c verify.yaml --tag smoke     # 秒级冒烟复测
+#   verify-officer run -c verify.yaml --open          # 全量验收并打开报告
+project: Knowledge Hub（RAG + ReAct Agent）
+project_dir: .
+
+serve:
+  # 若 8000 端口已有服务运行会自动复用；未启动则自动拉起并在验收结束后清理进程树
+  command: python -m uvicorn w3_api:app --host 127.0.0.1 --port 8000
+  host: 127.0.0.1
+  port: 8000
+  url: http://127.0.0.1:8000/
+  ready_timeout: 25
+
+browser:
+  width: 1280
+  height: 800
+  locale: zh-CN
+  headed: false
+  step_delay_ms: 250
+  action_timeout: 10
+
+out_dir: .verify/runs
+
+macros:
+  login_form:
+    - action: goto
+    - action: fill
+      text: 3~32 位字母/数字/下划线/中文
+      value: "${KB_TEST_USER:-verify_bot}"
+    - action: fill
+      text: 至少 6 位密码
+      value: "${KB_TEST_PASS:-verify123456}"
+    - action: click
+      text: 登录进入工作台
+    - action: expect_url
+      contains: "127.0.0.1:8000/"
+    - action: expect_text
+      text: 已登录 · 多用户隔离
+
+# 前置登录态复用：use_auth: true 的验收点共享本次 auth_state.json（localStorage JWT）
+auth:
+  steps:
+    - use: login_form
+
+checks:
+  - id: auth-login
+    title: 登录进入工作台：展示用户信息与双 Tab 入口
+    tags: [smoke, auth]
+    use_auth: false
+    steps:
+      - use: login_form
+      - action: expect_text
+        text: 知识库问答
+      - action: expect_text
+        text: Agent 助手
+      - action: expect_text
+        text: 私有文档上传
+      - action: expect_absent
+        text: 用户名或密码错误
+        for_ms: 1000
+
+  - id: rag-qa-stream
+    title: 核心 RAG 流式问答：返回带 [1] 引用的回答并可展开原文来源
+    tags: [smoke, rag]
+    use_auth: true
+    steps:
+      - action: goto
+      - action: expect_text
+        text: 向你的知识库提问
+      - action: fill
+        text: 输入知识库问题
+        value: FastAPI 路径参数怎么声明类型？
+      - action: click
+        text: 发送
+      - action: expect_text
+        text: 参考来源：
+        timeout: 30
+      - action: expect_text
+        text: "[1]"
+      - action: expect_absent
+        text: 流式返回异常
+        for_ms: 1000
+      - action: expect_absent
+        text: 请求失败
+        for_ms: 500
+      - action: click
+        text: "[1]"
+      - action: expect_text
+        text: 相似度
+
+  - id: rag-refusal
+    title: 越界问题拒答：知识库无关问题触发拒答提示而非胡编
+    tags: [smoke, rag]
+    use_auth: true
+    steps:
+      - action: goto
+      - action: fill
+        text: 输入知识库问题
+        value: 2026年火星殖民地最新的所得税率是多少？
+      - action: click
+        text: 发送
+      - action: expect_text
+        text: 资料里没有
+        timeout: 25
+      - action: expect_text
+        text: 拒答
+      - action: expect_absent
+        text: 参考来源：
+        for_ms: 1000
+      - action: expect_absent
+        text: 请求失败
+        for_ms: 500
+      - action: expect_absent
+        text: 流式返回异常
+        for_ms: 500
+
+  - id: doc-upload
+    title: 私有文档上传：上传测试文本入库并在侧边栏回显
+    tags: [upload]
+    use_auth: true
+    steps:
+      - action: goto
+      - action: upload
+        file: tests/fixtures/verify_upload_demo.txt
+        selector: "#file-input"
+      - action: click
+        text: 上传并入库
+      - action: expect_text
+        text: 已入库：verify_upload_demo.txt
+        timeout: 30
+      - action: expect_text
+        text: 1 份
+      - action: expect_text
+        text: 私有
+      - action: expect_absent
+        text: 上传失败
+        for_ms: 1000
+
+  - id: agent-hitl
+    title: Agent 助手与写入确认（HITL）：展示执行轨迹与保存笔记待确认卡片
+    tags: [agent]
+    use_auth: true
+    steps:
+      - action: goto
+      - action: click
+        text: Agent 助手
+      - action: expect_text
+        text: 工具调用与笔记助手
+      - action: fill
+        text: 给 Agent 下达任务
+        value: 查一下 FastAPI 路径参数怎么声明类型，然后帮我存一条简短笔记
+      - action: click
+        text: 运行
+      - action: expect_text
+        text: 执行轨迹
+        timeout: 45
+      - action: expect_text
+        text: 待确认写操作：保存笔记（save_note）
+        timeout: 15
+      - action: expect_text
+        text: 确认保存笔记
+      - action: click
+        text: 取消
+      - action: expect_text
+        text: 已取消保存该笔记
+      - action: expect_absent
+        text: Agent 调用失败
+        for_ms: 1000
+
+# ======================== 待解锁 TODO 验收点 ========================
+# 1. multi-tenant-isolation：注册第二个测试账号（${KB_TEST_USER_2}），验证无法检索到 verify_bot 上传的私有文档代号 KH-VERIFY-UPLOAD-2026
+# 2. agent-hitl-confirm-readback：点击「确认保存笔记」落盘后，再问 Agent「查一下我最近存了哪些笔记」校验回读
+# 3. upload-invalid-type：上传非 .md/.txt/.pdf 或超短文本，校验前端给出明确错误提示且不入库
+# 4. auth-logout-guard：点击「退出」后返回登录页，刷新页面仍停留在登录卡片

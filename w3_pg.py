@@ -32,6 +32,34 @@ DIM = int(os.getenv("EMBEDDING_DIM", "1024"))
 TOP_K = 5
 MIN_SCORE = 0.30  # 最相似一块低于它 → 拒答
 
+REFUSAL_HINTS = (
+    "资料里没有提到",
+    "资料里没有找到",
+    "资料里没有",
+    "没有提到相关内容",
+    "没有找到足够相关的依据",
+    "未在资料中找到",
+    "无法从资料中回答",
+)
+
+
+def _has_valid_citation(text: str, max_idx: int) -> bool:
+    """判断回答中是否包含有效的 [编号] 引用（1..max_idx）。"""
+    if max_idx <= 0:
+        return False
+    nums = [int(x) for x in re.findall(r"\[(\d+)\]", text or "")]
+    return any(1 <= n <= max_idx for n in nums)
+
+
+def _is_llm_refusal(text: str, max_idx: int) -> bool:
+    """判定模型最终回答是否为明确拒答：命中拒答话术且不含有效引用，避免误伤正常带引用回答。"""
+    t = (text or "").strip()
+    if not t:
+        return False
+    if _has_valid_citation(t, max_idx):
+        return False
+    return any(h in t for h in REFUSAL_HINTS)
+
 # 常见模型单价（元 / 百万 token，(输入, 输出)）；可通过环境变量覆盖
 MODEL_PRICE_PER_1M_CNY: dict[str, tuple[float, float]] = {
     "glm-4-flash": (0.0, 0.0),
@@ -302,7 +330,7 @@ def answer(question: str, user_id: int | None = None, hits: list | None = None) 
         return {
             "refused": True,
             "answer": "资料里没有找到足够相关的依据。",
-            "sources": sources,
+            "sources": [],
             "metrics": metrics,
         }
 
@@ -334,6 +362,10 @@ def answer(question: str, user_id: int | None = None, hits: list | None = None) 
         "total_tokens": total_tokens,
         "cost_cny": cost_cny,
     }
+
+    text = (resp.choices[0].message.content or "").strip()
+    refused = _is_llm_refusal(text, len(sources))
+    out_sources = [] if refused else sources
     _log_rag_request(
         {
             "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -341,14 +373,13 @@ def answer(question: str, user_id: int | None = None, hits: list | None = None) 
             "model": model,
             "retrieval_mode": retrieval_mode,
             "prompt_version": prompt_version,
-            "refused": False,
+            "refused": refused,
             "question_len": len(question),
             **metrics,
         }
     )
 
-    text = resp.choices[0].message.content.strip()
-    return {"refused": False, "answer": text, "sources": sources, "metrics": metrics}
+    return {"refused": refused, "answer": text, "sources": out_sources, "metrics": metrics}
 
 
 def answer_stream(question: str, user_id: int | None = None):
@@ -397,7 +428,7 @@ def answer_stream(question: str, user_id: int | None = None):
             }
         )
         yield {"type": "token", "text": "资料里没有找到足够相关的依据。"}
-        yield {"type": "done", "refused": True, "sources": sources, "metrics": metrics}
+        yield {"type": "done", "refused": True, "sources": [], "metrics": metrics}
         return
 
     context = "\n\n".join(
@@ -426,6 +457,7 @@ def answer_stream(question: str, user_id: int | None = None):
     prompt_tokens = 0
     completion_tokens = 0
     total_tokens = 0
+    answer_pieces: list[str] = []
 
     for chunk in stream:
         usage = getattr(chunk, "usage", None)
@@ -439,6 +471,7 @@ def answer_stream(question: str, user_id: int | None = None):
         delta = getattr(choices[0], "delta", None)
         text_piece = getattr(delta, "content", None) if delta is not None else None
         if text_piece:
+            answer_pieces.append(text_piece)
             yield {"type": "token", "text": text_piece}
 
     llm_ms = round((time.perf_counter() - t_llm) * 1000)
@@ -454,6 +487,9 @@ def answer_stream(question: str, user_id: int | None = None):
         "total_tokens": total_tokens,
         "cost_cny": cost_cny,
     }
+    full_text = "".join(answer_pieces).strip()
+    refused = _is_llm_refusal(full_text, len(sources))
+    out_sources = [] if refused else sources
     _log_rag_request(
         {
             "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -461,12 +497,12 @@ def answer_stream(question: str, user_id: int | None = None):
             "model": model,
             "retrieval_mode": retrieval_mode,
             "prompt_version": prompt_version,
-            "refused": False,
+            "refused": refused,
             "question_len": len(question),
             **metrics,
         }
     )
-    yield {"type": "done", "refused": False, "sources": sources, "metrics": metrics}
+    yield {"type": "done", "refused": refused, "sources": out_sources, "metrics": metrics}
 
 
 def ask(question: str) -> None:
