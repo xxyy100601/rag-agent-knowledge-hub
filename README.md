@@ -1,12 +1,3 @@
----
-title: Knowledge Hub
-emoji: 🔎
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
----
-
 # Knowledge Hub — 多用户 RAG 知识库与零框架 ReAct Agent
 
 基于 **FastAPI + PostgreSQL (Neon pgvector) + 原生 OpenAI Tool Calling** 构建的端到端 AI 应用：支持多用户鉴权与文档隔离、混合检索与 SSE 流式引用问答、不依赖 Agent 框架的可控 ReAct 工具调用（含写操作人工确认 HITL），并配套完整的自动化评测闭环（W5）。
@@ -19,6 +10,19 @@ app_port: 7860
 - **混合检索 + SSE 流式问答**：`POST /ask/stream` 使用 FastAPI `StreamingResponse` 逐字推送回答；采用「向量 Top-K + 关键词并集置前」混合检索与严格引用提示词（v2），前端将 `[1]` 渲染为可点击蓝色标签，点击即可展开高亮对应原文片段，并展示检索/模型耗时与 Token 消耗。
 - **零框架 ReAct Agent + HITL**：`w6_react.py` 直接基于原生 OpenAI Function Calling 实现多步推理循环，接入 `search_kb`、`list_notes`、`save_note` 三个真实工具；前端提供可折叠「执行轨迹」卡片，写操作（`save_note`）暂停写入并返回 `pending_action`，需用户点击「确认保存笔记」调用 `POST /agent/confirm` 后才落盘。
 - **数据驱动的离线评测（W5）**：内置基础 24 题与难题 14 题 Golden Set，覆盖 `hit@5`、`accurate`、`citation_ok`（代码正则 + LLM 双判）与拒答正确率四个维度。
+
+---
+
+## 界面与效果预览
+
+### 1. 知识库问答（SSE 流式输出 + 可点击原文引用 + 指标统计）
+![知识库问答 SSE 流式引用](docs/screenshots/01_rag_streaming_citation.png)
+
+### 2. Agent 助手（可折叠执行轨迹卡片）
+![Agent 助手执行轨迹](docs/screenshots/02_agent_trace.png)
+
+### 3. Agent 多步推理与写操作人工确认（HITL）
+![Agent 写操作人工确认 HITL](docs/screenshots/03_agent_hitl_confirm.png)
 
 ---
 
